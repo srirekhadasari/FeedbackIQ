@@ -1,10 +1,13 @@
 """Official Hindsight SDK integration for persistent AI memory (Retain, Recall, Reflect)."""
 
+import logging
 from typing import Any, Optional
 
 from hindsight_client import Hindsight
 
 from backend.config.settings import settings
+
+logger = logging.getLogger(__name__)
 
 
 class HindsightMemoryManager:
@@ -47,6 +50,13 @@ class HindsightMemoryManager:
                 "message": "Connected",
             }
         except Exception as exc:
+            logger.warning(
+                "Hindsight health check failed for %s (bank=%s): %s: %s",
+                self.base_url,
+                self.default_bank_id,
+                type(exc).__name__,
+                exc,
+            )
             return {
                 "connected": False,
                 "base_url": self.base_url,

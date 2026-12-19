@@ -7,7 +7,7 @@ ENV_PATH = BASE_DIR / ".env"
 
 # Load existing .env without modifying it
 if ENV_PATH.exists():
-    load_dotenv(dotenv_path=ENV_PATH)
+    load_dotenv(dotenv_path=ENV_PATH, override=True)
 
 
 class Settings:
@@ -31,8 +31,15 @@ class Settings:
     GROQ_MODEL: str = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b").strip()
 
     # Hindsight Persistent Memory
-    HINDSIGHT_API_URL: str = os.getenv("HINDSIGHT_API_URL", "http://localhost:8888").strip()
     HINDSIGHT_API_KEY: str = os.getenv("HINDSIGHT_API_KEY", "").strip()
+    HINDSIGHT_API_URL: str = (
+        os.getenv("HINDSIGHT_API_URL", "").strip().rstrip("/")
+        or (
+            "https://api.hindsight.vectorize.io"
+            if HINDSIGHT_API_KEY
+            else "http://localhost:8888"
+        )
+    )
     HINDSIGHT_BANK_ID: str = os.getenv("HINDSIGHT_BANK_ID", "feedbackiq-memory").strip()
 
     # CORS
