@@ -69,25 +69,32 @@ def parse_feedback_csv(
     filename: str,
     user_mapping: Optional[dict[str, str]] = None,
 ) -> tuple[list[dict[str, Any]], dict[str, str], int]:
-    """Parse and validate uploaded CSV bytes into normalized feedback dictionaries."""
+    """Parse and validate uploaded CSV or Excel bytes into normalized feedback dictionaries."""
     if not file_bytes:
-        raise ValueError("Uploaded CSV file is empty.")
+        raise ValueError("Uploaded file is empty.")
 
+    lower_name = (filename or "").lower()
     df = None
-    last_error = None
-    for encoding in ("utf-8-sig", "utf-8", "latin-1"):
+    if lower_name.endswith((".xlsx", ".xls")):
         try:
-            df = pd.read_csv(io.BytesIO(file_bytes), encoding=encoding)
-            break
+            df = pd.read_excel(io.BytesIO(file_bytes))
         except Exception as exc:
-            last_error = exc
+            raise ValueError(f"Could not parse Excel file '{filename}': {exc}")
+    else:
+        last_error = None
+        for encoding in ("utf-8-sig", "utf-8", "latin-1"):
+            try:
+                df = pd.read_csv(io.BytesIO(file_bytes), encoding=encoding)
+                break
+            except Exception as exc:
+                last_error = exc
 
-    if df is None:
-        raise ValueError(f"Could not parse CSV file '{filename}': {last_error}")
+        if df is None:
+            raise ValueError(f"Could not parse CSV file '{filename}': {last_error}")
 
     df.columns = [str(c).strip() for c in df.columns]
     if df.empty or len(df.columns) == 0:
-        raise ValueError("CSV file contains no data rows.")
+        raise ValueError("Uploaded file contains no data rows.")
 
     mapping = resolve_column_mapping(list(df.columns), user_mapping)
     text_col = mapping.get("feedback_text")

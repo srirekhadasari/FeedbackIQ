@@ -22,8 +22,9 @@ async def upload_feedback_csv(
     column_mapping: Optional[str] = Form(default=None),
     current_user: dict = Depends(get_current_user),
 ):
-    if not file.filename or not file.filename.lower().endswith(".csv"):
-        raise HTTPException(status_code=400, detail="Only .csv files are supported.")
+    allowed_extensions = (".csv", ".xlsx", ".xls")
+    if not file.filename or not file.filename.lower().endswith(allowed_extensions):
+        raise HTTPException(status_code=400, detail="Only .csv, .xlsx, and .xls files are supported.")
 
     mapping_dict = None
     if column_mapping:

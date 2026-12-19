@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import * as XLSX from 'xlsx';
 import { useNavigate } from 'react-router-dom';
 import {
   AlertCircle,
@@ -83,12 +84,51 @@ export default function UploadFeedback() {
     setAnalysisResult(null);
 
     if (!selectedFile) return;
-    if (!selectedFile.name.toLowerCase().endsWith('.csv')) {
-      setError('Invalid file format. Please upload a .csv file.');
+    const lowerName = selectedFile.name.toLowerCase();
+    const isCsv = lowerName.endsWith('.csv');
+    const isExcel = lowerName.endsWith('.xlsx') || lowerName.endsWith('.xls');
+    if (!isCsv && !isExcel) {
+      setError('Invalid file format. Please upload a .csv, .xlsx, or .xls file.');
       return;
     }
     if (selectedFile.size === 0) {
-      setError('The selected CSV file is empty.');
+      setError('The selected file is empty.');
+      return;
+    }
+    if (isExcel) {
+      try {
+        const buffer = await selectedFile.arrayBuffer();
+        const workbook = XLSX.read(buffer, { type: 'array' });
+        const firstSheetName = workbook.SheetNames[0];
+        if (!firstSheetName) {
+          setError('The Excel file contains no worksheets.');
+          return;
+        }
+        const sheet = workbook.Sheets[firstSheetName];
+        const rawRows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+        const nonEmptyRows = rawRows.filter(
+          (row) => Array.isArray(row) && row.some((cell) => String(cell ?? '').trim().length > 0)
+        );
+        if (nonEmptyRows.length < 2) {
+          setError('Excel sheet must contain a header row and at least one feedback row.');
+          return;
+        }
+        const parsedHeaders = nonEmptyRows[0].map((h) => String(h ?? '').trim());
+        const rows = nonEmptyRows.slice(1, 7).map((cols) => {
+          const rowObj = {};
+          parsedHeaders.forEach((h, idx) => {
+            rowObj[h] = String(cols[idx] ?? '');
+          });
+          return rowObj;
+        });
+        setFile(selectedFile);
+        setHeaders(parsedHeaders);
+        setPreviewRows(rows);
+        setTotalEstimatedRows(nonEmptyRows.length - 1);
+        setMapping(autoDetectMapping(parsedHeaders));
+      } catch {
+        setError('Unable to read the selected Excel file. Please ensure it is a valid .xlsx or .xls file.');
+      }
       return;
     }
 
@@ -252,7 +292,7 @@ export default function UploadFeedback() {
           <input
             ref={inputRef}
             type="file"
-            accept=".csv,text/csv"
+            accept=".csv,text/csv,.xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
             style={{ display: 'none' }}
             onChange={(e) => handleFileSelected(e.target.files?.[0])}
           />
