@@ -22,8 +22,9 @@ class Settings:
     ACCESS_TOKEN_EXPIRE_MINUTES: int = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "1440"))
 
     # Database
+    _default_db = "/tmp/feedbackiq.db" if os.getenv("VERCEL") else str(BASE_DIR / "feedbackiq.db")
     DATABASE_PATH: Path = Path(
-        os.getenv("DATABASE_PATH", str(BASE_DIR / "feedbackiq.db"))
+        os.getenv("DATABASE_PATH", _default_db)
     )
 
     # Groq AI
